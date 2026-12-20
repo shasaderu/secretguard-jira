@@ -1,0 +1,60 @@
+modules:
+  jira:issuePanel:
+    - key: secretguard-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: SecretGuard
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:mcp:
+    - key: secretguard-mcp
+      name: SecretGuard MCP
+      tools:
+        - scan-issue-for-secrets
+  action:
+    - key: scan-issue-for-secrets
+      name: Scan issue for secrets
+      function: mcp-function
+      actionVerb: GET
+      description: >
+        Read-only. Scans a Jira issue's summary, description and comments for
+        leaked credentials (cloud keys, tokens, private keys, passwords).
+        Returns a verdict (ROTATE_NOW, REVIEW or CLEAN), a 0-100 risk score
+        and redacted findings with fingerprints. Never returns the raw secret
+        and never modifies the issue. Use when a user asks whether an issue
+        contains a leaked secret or credential.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key to scan, for example SEC-42.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: mcp-function
+      handler: mcp.scanIssueForSecrets
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: secguard
+    description: Scan Jira issues for leaked secrets and create rotation subtasks.
+    keywords:
+      - secret
+      - leak
+      - rotate
+      - jira
+      - security
+  # Replaced by `forge register` (see README). Do not deploy with this placeholder.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
